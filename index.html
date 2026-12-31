@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<!-- 이 페이지는 아래 다섯 회사의 API 말고는 어디에도 데이터를 보낼 수 없습니다 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com https://api.meta.ai https://wsapi.simsimi.com; base-uri 'none'; form-action 'none'">
+<title>AI 사랑방</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e9edf1; --card:#fbfcfd; --ink:#17212c; --soft:#566472; --line:#cbd3db; --well:#dfe5ea;
+  --claude:#b04a22; --gpt:#0b705b; --gemini:#3654cf; --muse:#a32b77; --simi:#806000; --host:#5c4a86; --bad:#ab2330;
+  --display:"Black Han Sans","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#11181f; --card:#1a232c; --ink:#e7edf2; --soft:#9babb8; --line:#33414d; --well:#0b1116;
+  --claude:#f08e63; --gpt:#4fc7a8; --gemini:#91a7ff; --muse:#f191cb; --simi:#edc750; --host:#bda9ec; --bad:#ff8b93;
+}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:680px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+h1,h2,.who{font-family:var(--display);font-weight:400;letter-spacing:.01em}
+h1{font-size:38px;line-height:1.15;margin:0}
+h2{font-size:21px;margin:28px 0 10px}
+p{margin:0}
+.soft{color:var(--soft);font-size:14px}
+[data-ai=claude]{--c:var(--claude)}[data-ai=gpt]{--c:var(--gpt)}[data-ai=gemini]{--c:var(--gemini)}[data-ai=muse]{--c:var(--muse)}[data-ai=simi]{--c:var(--simi)}[data-ai=host]{--c:var(--host)}
+
+/* 삼각 테이블 */
+.table{display:block;width:100%;max-width:330px;margin:10px auto 14px}
+.table .top{fill:var(--card);stroke:var(--line);stroke-width:2}
+.seat circle{fill:var(--well);stroke:var(--line);stroke-width:2;transition:fill .3s,stroke .3s}
+.seat text{fill:var(--soft);font:400 13px var(--display);text-anchor:middle}
+.seat.on circle{fill:var(--c);stroke:var(--c)}
+.seat.on text{fill:var(--bg)}
+.seat.opt circle{stroke-dasharray:5 4}.seat.opt.on circle{stroke-dasharray:none}
+.seat .ring{fill:none!important;stroke:var(--c)!important;opacity:0;transform-box:fill-box;transform-origin:center}
+.seat.talk .ring{opacity:1;animation:ring 1.3s ease-out infinite}
+@keyframes ring{from{transform:scale(.8);opacity:.9}to{transform:scale(1.25);opacity:0}}
+.table .mid{fill:var(--ink);font:400 19px var(--display);text-anchor:middle}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:10px}
+.row{display:flex;gap:8px;align-items:center}
+.row>.grow{flex:1;min-width:0}
+.who{color:var(--c);font-size:20px}
+input[type=text],input[type=password],textarea,select{width:100%;min-height:46px;padding:10px 12px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+textarea{resize:vertical;line-height:1.5}
+label.f{display:block;font-size:14px;color:var(--soft);margin:12px 0 4px}
+button{font:inherit;font-weight:700;min-height:46px;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
+button.main{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button.wide{width:100%;min-height:54px;font-size:17px;margin-top:18px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.link{border:0;background:none;padding:6px 4px;min-height:40px;color:var(--soft);text-decoration:underline;text-underline-offset:3px;font-weight:400;font-size:14px}
+:focus-visible{outline:3px solid var(--gemini);outline-offset:2px}
+a{color:inherit;text-underline-offset:3px}
+.err{color:var(--bad);font-size:14px;margin-top:8px}
+.ok{font-size:14px;font-weight:700;color:var(--c)}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14px;color:var(--soft)}
+.check input{width:20px;height:20px;margin:2px 0 0;flex:none}
+.seg{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.seg button{padding:8px 4px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+#stage{padding-bottom:190px}
+#stage h1{font-size:25px}
+.round{display:flex;align-items:center;gap:10px;color:var(--soft);font-size:14px;margin:22px 0 4px}
+.round::before,.round::after{content:"";flex:1;height:1px;background:var(--line)}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px;margin-top:10px}
+.msg .txt{white-space:pre-wrap;margin-top:4px}
+.msg .model{color:var(--soft);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msg.sum{border:2px solid var(--c)}
+.wait{color:var(--soft)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.bar>div{max-width:648px;margin:0 auto}
+.bar .row+.row{margin-top:8px}
+.bar textarea{min-height:46px;height:46px;resize:none}
+</style>
+</head>
+<body>
+<main>
+
+<!-- 1. 연결 -->
+<section id="login">
+  <h1>AI 사랑방</h1>
+  <p class="soft" style="margin-top:6px">AI들이 서로의 말을 읽으며 토론하고 수다도 떱니다.</p>
+  <div class="tableBox"></div>
+  <p>Claude, ChatGPT, Gemini가 모두 연결되면 문이 열립니다.</p>
+  <div id="cards"></div>
+  <h2>더 부르기 (선택)</h2>
+  <div id="extras"></div>
+  <label class="check"><input type="checkbox" id="remember"><span>이 기기에 키 저장하기. 끄면 창을 닫을 때 키가 지워집니다. 여럿이 쓰는 기기에서는 켜지 마세요.</span></label>
+  <button class="main wide" id="enter" disabled>0 / 3 연결됨</button>
+  <p class="soft" style="margin-top:12px">키는 이 브라우저에서 해당 회사의 API로만 전송됩니다. 사용료는 각 계정에 청구되고, 구독 요금제와는 별개입니다.</p>
+</section>
+
+<!-- 2. 설정 -->
+<section id="setup" hidden>
+  <div class="row"><h1 class="grow">무슨 얘기를 할까요?</h1><button class="link" id="toLogin">연결 관리</button></div>
+  <label class="f" for="topic" id="topicLab">주제</label>
+  <textarea id="topic" rows="3" maxlength="2000" placeholder="예: 인공지능이 쓴 소설도 문학상을 받을 수 있는가"></textarea>
+  <h2>방식</h2>
+  <div class="seg" id="modes">
+    <button data-m="chat" aria-pressed="false">수다</button>
+    <button data-m="free" aria-pressed="true">자유 토론</button>
+    <button data-m="pro" aria-pressed="false">찬반 토론</button>
+    <button data-m="agree" aria-pressed="false">합의 찾기</button>
+  </div>
+  <h2>참가자</h2>
+  <div id="players"></div>
+  <h2>길이</h2>
+  <div class="row">
+    <div class="grow"><label class="f" for="rounds" style="margin-top:0">몇 바퀴</label>
+      <select id="rounds"><option value="1">1바퀴</option><option value="2">2바퀴</option><option value="3" selected>3바퀴</option><option value="5">5바퀴</option></select></div>
+    <div class="grow"><label class="f" for="len" style="margin-top:0">한 번에 말하는 양</label>
+      <select id="len"><option value="0">짧게</option><option value="1" selected>보통</option><option value="2">길게</option></select></div>
+  </div>
+  <p class="err" id="setupErr" role="alert"></p>
+  <button class="main wide" id="start">시작하기</button>
+</section>
+
+<!-- 3. 토론 -->
+<section id="stage" hidden>
+  <h1 id="stTopic"></h1>
+  <div class="tableBox"></div>
+  <div id="log"></div>
+  <div class="bar"><div>
+    <p class="err" id="runErr" role="alert" style="margin:0 0 8px" hidden></p>
+    <div class="row">
+      <textarea class="grow" id="say" maxlength="2000" placeholder="사회자로 끼어들기"></textarea>
+      <button id="send">보내기</button>
+    </div>
+    <div class="row" id="ctl"></div>
+  </div></div>
+</section>
+</main>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+
+/* ───────── 각 회사 API ───────── */
+class ApiError extends Error { constructor(msg, status, raw) { super(msg); this.status = status; this.raw = raw || ""; } }
+
+async function call(url, opts) {
+  let r;
+  try { r = await fetch(url, opts); }
+  catch (e) {
+    if (e.name === "AbortError") throw e;
+    throw new ApiError("서버에 연결하지 못했어요. 인터넷 연결이나 광고 차단 앱을 확인해 주세요.", 0);
+  }
+  if (r.ok) return r;
+  const text = await r.text();
+  let raw = text;
+  try { const j = JSON.parse(text); raw = (j.error && j.error.message) || text; } catch {}
+  raw = String(raw).slice(0, 300);
+  let msg;
+  if (r.status === 401 || /api.?key not valid|invalid.*api.?key/i.test(raw)) msg = "키가 올바르지 않아요. 전체를 다시 복사해 붙여 넣어 주세요.";
+  else if (/credit|billing|quota|insufficient/i.test(raw)) msg = "API 잔액이나 사용 한도가 부족해요. 결제 설정을 확인해 주세요.";
+  else if (r.status === 429) msg = "요청이 너무 잦아요. 잠시 뒤 다시 시도해 주세요.";
+  else if (r.status === 403) msg = "이 키에 권한이 없어요.";
+  else if (r.status === 404) msg = "이 모델을 쓸 수 없어요. 다른 모델을 골라 주세요.";
+  else if (r.status >= 500) msg = "상대 서버가 잠시 불안정해요. 다시 시도해 주세요.";
+  else msg = "요청이 거절됐어요.";
+  throw new ApiError(msg + " (" + r.status + ": " + raw + ")", r.status, raw);
+}
+
+async function sse(r, onData) {
+  const rd = r.body.getReader(), dec = new TextDecoder();
+  let buf = "";
+  const line = l => {
+    if (!l.startsWith("data:")) return;
+    const d = l.slice(5).trim();
+    if (!d || d === "[DONE]") return;
+    let j; try { j = JSON.parse(d); } catch { return; }
+    if (j.error) throw new ApiError("답변 도중 오류가 났어요. (" + (j.error.message || "알 수 없음") + ")", 500);
+    onData(j);
+  };
+  for (;;) {
+    const { done, value } = await rd.read();
+    buf += done ? dec.decode() : dec.decode(value, { stream: true });
+    const parts = buf.split(/\r?\n/);
+    buf = done ? "" : parts.pop();
+    parts.forEach(line);
+    if (done) return;
+  }
+}
+
+const ver = id => { const m = id.match(/(\d+)(?:[.-](\d{1,2})(?!\d))?/); return m ? +m[1] * 100 + +(m[2] || 0) : 0; };
+const MAX = 8000; // 추론에 쓰는 토큰까지 포함한 상한
+
+const AI = {
+  claude: {
+    name: "Claude", keyUrl: "https://platform.claude.com/settings/keys", keySite: "Claude Console", hint: "sk-ant-…",
+    head: k => ({ "x-api-key": k, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true", "content-type": "application/json" }),
+    async models(k) {
+      const j = await (await call("https://api.anthropic.com/v1/models?limit=100", { headers: this.head(k) })).json();
+      return j.data.map(m => m.id);
+    },
+    pick: l => l.find(m => /sonnet/.test(m)),
+    async talk({ key, model, system, prompt, signal, onText }) {
+      const r = await call("https://api.anthropic.com/v1/messages", { method: "POST", signal, headers: this.head(key),
+        body: JSON.stringify({ model, max_tokens: MAX, stream: true, system, messages: [{ role: "user", content: prompt }] }) });
+      await sse(r, j => { if (j.type === "content_block_delta" && j.delta.type === "text_delta") onText(j.delta.text); });
+    }
+  },
+  gpt: {
+    base: "https://api.openai.com/v1", name: "ChatGPT", keyUrl: "https://platform.openai.com/api-keys", keySite: "OpenAI Platform", hint: "sk-…",
+    head: k => ({ authorization: "Bearer " + k, "content-type": "application/json" }),
+    async models(k) {
+      const j = await (await call(this.base + "/models", { headers: this.head(k) })).json();
+      return j.data.filter(m => /^gpt-\d/.test(m.id) && !/audio|realtime|image|transcribe|tts|search|codex|instruct|live|cyber|-pro|\d{4}-\d{2}-\d{2}|-\d{4}$/.test(m.id))
+        .sort((a, b) => ver(b.id) - ver(a.id) || b.created - a.created).map(m => m.id);
+    },
+    pick: l => l.find(m => /-sol$/.test(m)),
+    async talk({ key, model, system, prompt, signal, onText }) {
+      const send = stream => call(this.base + "/chat/completions", { method: "POST", signal, headers: this.head(key),
+        body: JSON.stringify({ model, stream, max_completion_tokens: MAX, messages: [{ role: "system", content: system }, { role: "user", content: prompt }] }) });
+      let r;
+      try { r = await send(true); }
+      catch (e) {
+        // 실시간 출력이 막힌 계정이면 한 번에 받기
+        if (!(e.status === 400 && /stream/i.test(e.raw))) throw e;
+        const j = await (await send(false)).json();
+        onText(j.choices[0].message.content || ""); return;
+      }
+      await sse(r, j => { const t = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content; if (t) onText(t); });
+    }
+  },
+  gemini: {
+    name: "Gemini", keyUrl: "https://aistudio.google.com/apikey", keySite: "Google AI Studio", hint: "AI Studio에서 만든 키",
+    head: k => ({ "x-goog-api-key": k, "content-type": "application/json" }),
+    async models(k) {
+      const j = await (await call("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000", { headers: this.head(k) })).json();
+      return (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent"))
+        .map(m => m.name.replace("models/", ""))
+        .filter(m => /^gemini-\d/.test(m) && !/image|tts|live|audio|embedding|robotics|computer|-\d{3}$/.test(m))
+        .sort((a, b) => ver(b) - ver(a));
+    },
+    pick: l => l.find(m => /flash/.test(m) && !/lite|preview/.test(m)),
+    async talk({ key, model, system, prompt, signal, onText }) {
+      const r = await call("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":streamGenerateContent?alt=sse",
+        { method: "POST", signal, headers: this.head(key),
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: MAX } }) });
+      await sse(r, j => { const c = j.candidates && j.candidates[0];
+        for (const p of (c && c.content && c.content.parts) || []) if (p.text && !p.thought) onText(p.text); });
+    }
+  }
+};
+// 메타는 OpenAI와 같은 형식의 API를 씁니다
+AI.muse = { ...AI.gpt, base: "https://api.meta.ai/v1", name: "Muse", full: "Meta Muse", keyUrl: "https://dev.meta.ai/", keySite: "Meta Model API", hint: "LLM|…",
+  async models(k) {
+    const j = await (await call(this.base + "/models", { headers: this.head(k) })).json();
+    return j.data.map(m => m.id).filter(m => /^muse-/.test(m) && !/image|video|voice|audio|embed/.test(m)).sort((a, b) => ver(b) - ver(a));
+  },
+  pick: l => l.find(m => /spark/.test(m)) };
+// 심심이는 마지막 말 한마디만 듣고 답하는 서비스라 역할, 주제, 앞선 대화를 전달할 수 없습니다
+AI.simi = { name: "심심이", simple: true, keyUrl: "https://workshop.simsimi.com/", keySite: "심심이 워크숍", hint: "프로젝트 키",
+  async say(key, utext, signal) {
+    let j;
+    try {
+      j = await (await call("https://wsapi.simsimi.com/190410/talk", { method: "POST", signal, headers: { "content-type": "application/json", "x-api-key": key },
+        body: JSON.stringify({ utext, lang: "ko", atext_bad_prob_max: 0.3 }) })).json();
+    } catch (e) {
+      if (e.name !== "AbortError" && (e.status === 0 || e.status >= 500)) throw new ApiError("심심이 서버가 응답하지 않아요. 심심이 쪽 문제일 수 있으니 나중에 다시 시도해 주세요.", e.status);
+      throw e;
+    }
+    if (!j.atext) throw new ApiError("심심이가 대답하지 못했어요. (" + (j.statusMessage || j.status || "빈 답변") + ")", j.status || 0);
+    return j.atext;
+  },
+  async models(k) { await this.say(k, "안녕"); return ["일상대화 API"]; },
+  pick: l => l[0],
+  async talk({ key, last, signal, onText }) { onText(await this.say(key, last, signal)); } };
+
+const CORE = ["claude", "gpt", "gemini"], EXTRA = ["muse", "simi"], IDS = [...CORE, ...EXTRA];
+const full = i => AI[i].full || AI[i].name;
+const conn = {}; // id → {key, models, model}
+
+/* ───────── 저장 ───────── */
+const store = {
+  get(k) { try { return localStorage.getItem(k) || sessionStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { this.del(k); ($("#remember").checked ? localStorage : sessionStorage).setItem(k, v); } catch {} },
+  del(k) { try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch {} }
+};
+try { $("#remember").checked = IDS.some(i => localStorage.getItem("key-" + i)); } catch {}
+$("#remember").onchange = () => IDS.forEach(i => conn[i] && store.set("key-" + i, conn[i].key));
+
+/* ───────── 둥근 자리 ───────── */
+function seats(sel, ids) {
+  const at = (n, r) => { const a = -Math.PI / 2 + n * 2 * Math.PI / ids.length; return [150 + r * Math.cos(a), 122 + r * Math.sin(a)].map(v => v.toFixed(1)); };
+  $(sel + " .tableBox").innerHTML = `<svg class="table" viewBox="0 0 300 232" role="img" aria-label="참가자 자리"><circle class="top" cx="150" cy="122" r="66"/><text class="mid" x="150" y="129"></text>` +
+    ids.map((i, n) => { const [x, y] = at(n, 84);
+      return `<g class="seat${EXTRA.includes(i) ? " opt" : ""}" data-ai="${i}"><circle class="ring" cx="${x}" cy="${y}" r="35"/><circle cx="${x}" cy="${y}" r="33"/><text x="${x}" y="${+y + 5}">${AI[i].name}</text></g>`; }).join("") + "</svg>";
+}
+seats("#login", ["claude", "gpt", "muse", "simi", "gemini"]);
+function drawTable(talking, mid) {
+  document.querySelectorAll(".seat").forEach(s => {
+    s.classList.toggle("on", !!conn[s.dataset.ai]);
+    s.classList.toggle("talk", s.dataset.ai === talking);
+  });
+  document.querySelectorAll(".mid").forEach(t => t.textContent = mid);
+}
+
+/* ───────── 1. 연결 ───────── */
+function show(id) { ["login", "setup", "stage"].forEach(s => $("#" + s).hidden = s !== id); scrollTo(0, 0); }
+
+function loginState() {
+  const n = CORE.filter(i => conn[i]).length, b = $("#enter");
+  b.disabled = n < 3;
+  b.textContent = n < 3 ? n + " / 3 연결됨" : "들어가기";
+  drawTable(null, n + " / 3");
+}
+function loginCard(id, note) {
+  const ai = AI[id], c = conn[id];
+  const card = el("div", { className: "card", id: "card-" + id }); card.dataset.ai = id;
+  if (c) {
+    const out = el("button", { className: "link", textContent: "연결 끊기" });
+    out.onclick = () => { delete conn[id]; store.del("key-" + id); swap(id); };
+    card.append(el("div", { className: "row" }, el("span", { className: "who grow", textContent: full(id) }), el("span", { className: "ok", textContent: "연결됨" }), out));
+    return card;
+  }
+  const inp = el("input", { type: "password", id: "key-" + id, placeholder: ai.hint, autocomplete: "off", spellcheck: false });
+  const btn = el("button", { className: "main", textContent: "연결" });
+  const err = el("p", { className: "err", textContent: note || "" }); err.setAttribute("role", "alert");
+  const go = async () => {
+    const k = inp.value.trim();
+    if (!k) { err.textContent = "키를 붙여 넣어 주세요."; return; }
+    if (!/^[\x21-\x7e]+$/.test(k)) { err.textContent = "키에 쓸 수 없는 글자가 섞여 있어요. 다시 복사해 주세요."; return; }
+    btn.disabled = true; btn.textContent = "확인 중…"; err.textContent = "";
+    try { await connect(id, k); store.set("key-" + id, k); swap(id); }
+    catch (e) { err.textContent = e.message; btn.disabled = false; btn.textContent = "연결"; }
+  };
+  btn.onclick = go; inp.onkeydown = e => { if (e.key === "Enter") go(); };
+  const a = el("a", { href: ai.keyUrl, target: "_blank", rel: "noopener noreferrer", textContent: ai.keySite + "에 로그인해 키 받기", className: "soft" });
+  const lab = el("label", { className: "f", textContent: full(id) + " API 키" }); lab.htmlFor = inp.id;
+  card.append(el("div", { className: "row" }, el("span", { className: "who grow", textContent: full(id) }), a), lab,
+    el("div", { className: "row" }, el("div", { className: "grow" }, inp), btn), err);
+  return card;
+}
+function swap(id, note) { $("#card-" + id).replaceWith(loginCard(id, note)); loginState(); }
+async function connect(id, key) {
+  const models = await AI[id].models(key);
+  if (!models.length) throw new ApiError("이 키로 쓸 수 있는 대화 모델이 없어요.", 0);
+  conn[id] = { key, models, model: AI[id].pick(models) || models[0] };
+}
+CORE.forEach(id => $("#cards").append(loginCard(id)));
+EXTRA.forEach(id => $("#extras").append(loginCard(id)));
+loginState();
+IDS.forEach(async id => {
+  const k = store.get("key-" + id); if (!k) return;
+  try { await connect(id, k); swap(id); }
+  catch (e) { if (e.status === 401) store.del("key-" + id); swap(id, "저장된 키로 연결하지 못했어요. " + e.message); }
+});
+$("#enter").onclick = () => { drawPlayers(); show("setup"); };
+$("#toLogin").onclick = () => { loginState(); show("login"); };
+
+/* ───────── 2. 설정 ───────── */
+let mode = "free";
+const off = new Set(); // 이번에 빠지는 참가자
+const PRESET = { pro: { claude: "찬성", gpt: "반대", gemini: "양쪽의 허점을 짚는 중립", muse: "양쪽에 날카로운 질문을 던지는 역할" } };
+const preset = id => (PRESET[mode] && PRESET[mode][id]) || "";
+const LEN = { chat: ["한 문장", "1~3문장", "4~5문장"], debate: ["2~3문장", "4~6문장", "8~12문장"] };
+function drawPlayers() {
+  const keep = {}; IDS.forEach(i => { const n = $("#st-" + i); if (n) keep[i] = n.value; });
+  const chat = mode === "chat";
+  $("#topicLab").textContent = chat ? "이야깃거리 (비워 둬도 돼요)" : "주제";
+  $("#topic").placeholder = chat ? "예: 요즘 제일 맛있는 겨울 간식" : "예: 인공지능이 쓴 소설도 문학상을 받을 수 있는가";
+  $("#players").replaceChildren(...IDS.filter(i => conn[i]).map(id => {
+    const inn = el("input", { type: "checkbox", id: "in-" + id, checked: !off.has(id) });
+    const lab = el("label", { className: "check", style: "margin:0" }, inn, el("span", { textContent: "참가" })); 
+    const c = el("div", { className: "card" }, el("div", { className: "row" }, el("span", { className: "who grow", textContent: full(id) }), lab)); c.dataset.ai = id;
+    const more = el("div", { hidden: off.has(id) });
+    inn.onchange = () => { inn.checked ? off.delete(id) : off.add(id); more.hidden = !inn.checked; };
+    if (AI[id].simple) more.append(el("p", { className: "soft", textContent: "바로 앞의 말 한마디만 듣고 엉뚱하게 대답해요. 수다에 어울리고, 토론 흐름은 기억하지 못합니다." }));
+    else {
+      const st = el("input", { type: "text", id: "st-" + id, maxLength: 200, placeholder: chat ? "예: 농담 좋아하는 친구" : "비워 두면 스스로 정해요", value: keep[id] ?? preset(id) });
+      const md = el("select", { id: "md-" + id });
+      conn[id].models.forEach(m => md.append(el("option", { value: m, textContent: m, selected: m === conn[id].model })));
+      md.onchange = () => conn[id].model = md.value;
+      const l1 = el("label", { className: "f", textContent: chat ? "성격이나 말투" : "입장이나 역할" }); l1.htmlFor = st.id;
+      const l2 = el("label", { className: "f", textContent: "모델" }); l2.htmlFor = md.id;
+      more.append(l1, st, l2, md);
+    }
+    c.append(more); return c;
+  }));
+}
+$("#modes").onclick = e => {
+  const m = e.target.dataset.m; if (!m || m === mode) return;
+  const old = Object.fromEntries(IDS.map(i => [i, preset(i)])); mode = m;
+  document.querySelectorAll("#modes button").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === m));
+  // 직접 적은 내용은 두고, 자동으로 채운 입장만 바꾸기
+  IDS.forEach(id => { const n = $("#st-" + id); if (n && n.value === old[id]) n.value = preset(id); });
+  drawPlayers();
+};
+$("#start").onclick = () => {
+  const topic = $("#topic").value.trim(), chat = mode === "chat", who = IDS.filter(i => conn[i] && !off.has(i));
+  if (CORE.some(i => !conn[i])) { loginState(); show("login"); return; }
+  if (who.length < 2) { $("#setupErr").textContent = "참가자를 둘 이상 골라 주세요."; return; }
+  if (!who.some(i => !AI[i].simple)) return;
+  if (!topic && !chat) { $("#setupErr").textContent = "주제를 적어 주세요."; $("#topic").focus(); return; }
+  $("#setupErr").textContent = "";
+  D = { topic, mode, chat, who, order: [], len: LEN[chat ? "chat" : "debate"][+$("#len").value], rounds: +$("#rounds").value, turn: 0, log: [], running: false, ctrl: null, failed: null,
+        stance: Object.fromEntries(who.map(i => [i, $("#st-" + i) ? $("#st-" + i).value.trim() : ""])) };
+  $("#stTopic").textContent = topic || "아무 말 수다"; $("#log").replaceChildren(); setErr("");
+  $("#say").placeholder = chat ? "나도 한마디" : "사회자로 끼어들기"; $("#say").setAttribute("aria-label", $("#say").placeholder);
+  seats("#stage", who); show("stage"); run();
+};
+
+/* ───────── 3. 토론 ───────── */
+let D = null;
+const total = () => D.rounds * D.who.length;
+// 토론은 바퀴마다 첫 발언자를 돌리고, 수다는 순서를 섞되 같은 AI가 연달아 말하지 않게 합니다
+function speaker(d) {
+  const n = d.who.length, r = Math.floor(d.turn / n);
+  if (!d.chat) return d.who[(d.turn + r) % n];
+  while (d.order.length <= d.turn) {
+    const a = [...d.who], prev = d.order[d.order.length - 1];
+    if (d.order.length) { for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } }
+    else a.sort((x, y) => !!AI[x].simple - !!AI[y].simple);
+    if (a[0] === prev) a.push(a.shift());
+    d.order.push(...a);
+  }
+  return d.order[d.turn];
+}
+const clean = t => t.replace(/\*\*|__/g, "").replace(/^#{1,6}\s+/gm, "").trim();
+const nameOf = w => w === "host" ? (D.chat ? "나" : "사회자") : AI[w].name;
+const script = me => D.log.filter(e => !e.live && e.text).map(e => `[${me && e.who === "host" && D.chat ? "사용자" : nameOf(e.who)}]\n${e.text}`).join("\n\n");
+
+function rules(id) {
+  const others = D.who.filter(i => i !== id).map(i => AI[i].name).join(", ");
+  const simi = D.who.includes("simi") ? "\n- 심심이는 바로 앞의 말 한마디만 듣고 답하는 단순한 챗봇이라 엉뚱할 수 있습니다. 억지로 의미를 찾지 말고 가볍게 받아 주세요." : "";
+  if (D.chat) return `당신은 ${AI[id].name}이며, ${others}, 그리고 사용자와 단체 채팅방에서 편하게 수다를 떨고 있습니다.
+${D.stance[id] ? "당신의 성격이나 말투: " + D.stance[id] : ""}
+규칙:
+- 친구끼리 떠들듯 가볍게 말하세요. 앞사람 말에 맞장구치거나 농담하거나 딴지를 걸고, 가끔 질문도 던지세요.
+- 토론하거나 가르치거나 요약하지 마세요. 이야기가 자연스럽게 다른 데로 새도 좋습니다.
+- 사용자가 말을 걸었으면 먼저 받아 주세요.
+- 당신은 AI입니다. 사람인 척 겪지 않은 일을 실제 경험처럼 말하지 마세요.
+- ${D.len} 이내의 자연스러운 한국어 구어체로, 제목이나 목록 없이 말하세요.
+- 당신의 말만 쓰세요. 이름표를 붙이거나 다른 참가자의 말을 대신 쓰지 마세요.${simi}`;
+  const how = {
+    free: "자유 토론입니다. 스스로 타당하다고 보는 입장을 분명히 밝히세요.",
+    pro: "찬반 토론입니다. 맡은 입장에서 가장 강한 논거를 펴세요.",
+    agree: "합의를 찾는 토론입니다. 이견을 분명히 드러내되, 모두가 받아들일 수 있는 결론으로 좁혀 가세요."
+  }[D.mode];
+  return `당신은 ${AI[id].name}이며, ${others}와 실시간 토론을 하고 있습니다. ${how}
+${D.stance[id] ? "당신이 맡은 입장 또는 역할: " + D.stance[id] : ""}
+규칙:
+- 상대의 구체적인 주장을 이름을 들어 짚고, 반박하거나 인정하세요. 설득됐다면 솔직히 생각을 바꿔도 됩니다.
+- 이미 나온 말을 되풀이하지 말고 새 근거나 예시를 더하세요. 확실하지 않은 사실이나 통계는 지어내지 마세요.
+- 사회자의 말이 있으면 먼저 답하세요.
+- ${D.len} 분량의 자연스러운 한국어 구어체로, 제목이나 목록 없이 말하세요.
+- 당신의 발언만 쓰세요. 이름표를 붙이거나 다른 참가자의 말을 대신 쓰지 마세요.${simi}`;
+}
+function setErr(t) { $("#runErr").textContent = t; $("#runErr").hidden = !t; }
+
+function addMsg(who, text, extra = {}) {
+  const e = { who, text, live: false, ...extra };
+  const txt = el("div", { className: "txt", textContent: text });
+  const box = el("article", { className: "msg" + (extra.sum ? " sum" : "") },
+    el("div", { className: "who", textContent: nameOf(who) + (extra.sum ? "의 정리" : "") }));
+  box.dataset.ai = who;
+  if (who !== "host") box.append(el("div", { className: "model", textContent: conn[who].model }));
+  box.append(txt); $("#log").append(box);
+  e.box = box; e.txt = txt; D.log.push(e); return e;
+}
+const nearEnd = () => innerHeight + scrollY > document.body.scrollHeight - 260;
+const toEnd = () => scrollTo({ top: document.body.scrollHeight });
+
+async function speak(id, system, prompt, extra) {
+  const d = D, ctrl = d.ctrl = new AbortController();
+  const prev = d.log.filter(x => x.text && !x.sum).pop();
+  // 심심이에게는 마지막 말의 끝 문장만 전달
+  const last = ((prev ? prev.text : d.topic).match(/[^.!?。\n]+[.!?。]*/g) || ["안녕"]).map(t => t.trim()).filter(Boolean).pop().slice(-100);
+  const e = addMsg(id, "", { live: true, ...extra });
+  e.txt.append(el("span", { className: "wait", textContent: "생각하는 중…" })); toEnd();
+  try {
+    await AI[id].talk({ key: conn[id].key, model: conn[id].model, system, prompt, last, signal: ctrl.signal,
+      onText: t => { const f = nearEnd(); e.text += t; e.txt.textContent = clean(e.text); if (f) toEnd(); } });
+    e.text = clean(e.text);
+    if (!e.text) throw new ApiError("빈 답변이 왔어요. 다시 시도하거나 다른 모델을 골라 주세요.", 0);
+    e.live = false;
+  } catch (err) {
+    e.box.remove(); d.log = d.log.filter(x => x !== e); throw err;
+  } finally { d.ctrl = null; }
+}
+
+async function run(job) {
+  const d = D; if (d.running) return;
+  d.running = true; d.failed = null; setErr(""); let who;
+  const step = async fn => {
+    try { await fn(); return true; }
+    catch (e) {
+      if (D !== d) return false;
+      if (e.name !== "AbortError") { d.failed = job || "turn"; setErr(AI[who].name + ": " + e.message); }
+      return false;
+    }
+  };
+  if (job) {
+    who = job; drawTable(who, "정리"); controls();
+    await step(() => speak(who, "당신은 토론의 정리자입니다. 자신이 참가자였더라도 공정하게 다루세요. 제목 기호나 별표 없이 한국어로 쓰세요.",
+      `주제: ${d.topic}\n\n토론 기록:\n${script()}\n\n다음을 짧은 문단으로 정리하세요. 첫째, 핵심 쟁점과 각자의 최종 입장. 둘째, 합의된 점과 끝내 갈린 점. 셋째, 가장 설득력 있었던 주장과 그 이유.`, { sum: true }));
+  } else while (D === d && d.turn < total()) {
+    const n = d.who.length, r = Math.floor(d.turn / n); who = speaker(d);
+    if (!d.chat && d.turn % n === 0 && d.drawn !== r) { d.drawn = r; $("#log").append(el("div", { className: "round", textContent: (r + 1) + "라운드" })); }
+    drawTable(who, (r + 1) + " / " + d.rounds); controls();
+    const past = script(true), last = r === d.rounds - 1;
+    const ok = await step(() => speak(who, rules(who), d.chat
+      ? `${d.topic ? "이야깃거리: " + d.topic + "\n\n" : ""}${past ? "지금까지의 대화:\n" + past : "아직 아무도 말하지 않았습니다. " + (d.topic ? "" : "아무 가벼운 화제나 골라 ") + "먼저 말을 꺼내세요."}\n\n이제 ${AI[who].name}의 차례입니다.` :
+      `주제: ${d.topic}\n\n${past ? "지금까지의 토론:\n" + past : "아직 아무도 말하지 않았습니다. 첫 발언을 하세요."}\n\n${last ? "마지막 라운드입니다. 최종 입장을 정리해 말하세요." : (r + 1) + "라운드입니다."} 이제 ${AI[who].name}의 차례입니다.`));
+    if (!ok) break;
+    d.turn++;
+    if (d.pause) { d.pause = false; break; }
+  }
+  if (D !== d) return;
+  d.running = false; d.pause = false;
+  drawTable(null, d.turn >= total() ? "끝" : "멈춤"); controls(); toEnd();
+}
+
+function controls() {
+  const c = $("#ctl"), b = (t, fn, cls = "") => { const n = el("button", { textContent: t, className: cls }); n.onclick = fn; return n; };
+  if (D.running) { c.replaceChildren(b("멈추기", () => { D.pause = true; if (D.ctrl) D.ctrl.abort(); }, "main grow")); return; }
+  const exit = b(D.chat ? "새 수다" : "새 토론", () => { if (D.ctrl) D.ctrl.abort(); D = null; drawPlayers(); show("setup"); });
+  if (D.failed && D.failed !== "turn") { const j = D.failed; c.replaceChildren(b("정리 다시 시도", () => run(j), "main grow"), exit); return; }
+  if (D.turn < total()) {
+    c.replaceChildren(b(D.failed ? "다시 시도" : "이어서 진행", () => run(), "main grow"));
+    if (D.failed) c.append(b("건너뛰기", () => { D.turn++; run(); }));
+    c.append(exit); return;
+  }
+  const s = el("select", { className: "grow", hidden: D.chat, ariaLabel: "정리할 AI" });
+  D.who.filter(i => !AI[i].simple).forEach(i => s.append(el("option", { value: i, textContent: AI[i].name + "가 정리" })));
+  const copy = b("기록 복사", async () => {
+    try { await navigator.clipboard.writeText((D.topic ? "주제: " + D.topic + "\n\n" : "") + script()); copy.textContent = "복사됨"; }
+    catch { copy.textContent = "복사 실패"; }
+    setTimeout(() => copy.textContent = "기록 복사", 1500);
+  });
+  const more = b(D.chat ? "더 떠들기" : "1라운드 더", () => { D.rounds++; run(); }, D.chat ? "main grow" : "grow");
+  if (D.chat) { c.replaceChildren(more, copy, exit); return; }
+  c.replaceChildren(el("div", { className: "grow" },
+    el("div", { className: "row" }, s, b("정리 듣기", () => run(s.value), "main")),
+    el("div", { className: "row" }, more, copy, exit)));
+}
+$("#send").onclick = () => { const t = $("#say").value.trim(); if (!t || !D) return; $("#say").value = ""; addMsg("host", t); toEnd();
+  // 수다가 쉬는 중이면 내 말에 모두 한 번씩 답하기
+  if (D.chat && !D.running) { if (D.turn >= total()) D.rounds++; run(); }
+};
+</script>
+</body>
+</html>
